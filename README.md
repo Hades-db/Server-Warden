@@ -6,7 +6,7 @@
 
 </div>
 
-An enterprise-grade infrastructure watchdog engine engineered using Python's modern asynchronous ecosystem. The system implements isolated worker threads and a decoupled architectural pattern to abstract Docker socket events and execute full system kernel networking audits without blocking core execution loops.
+An enterprise-grade infrastructure watchdog engine engineered using Python's modern asynchronous ecosystem. Docker and system calls run in worker threads, so the bot keeps answering even when the Docker daemon hangs.
 
 <div align="center">
 
@@ -14,11 +14,11 @@ An enterprise-grade infrastructure watchdog engine engineered using Python's mod
 
 </div>
 
-* **Asynchronous Engine Core:** Operates natively over `aiogram 3.x` and `asyncio` execution loops, allowing hundreds of metrics updates to process simultaneously.
-* **Network Socket Audit:** Intercepts system port bindings (`psutil`) to identify global network threats, tracking open sockets directly back to their parent Docker applications.
-* **Auto-Throttled Background Worker:** Runs background micro-tasks that check container conditions and verify database isolation rules once every 24 hours.
-* **Perimeter Security Firewall:** Uses customized outer middleware blocks to check incoming traffic profiles and send real-time alerts about unauthorized access attempts.
-* **Resource Resiliency Layers:** Uses selective error catches around disk-sensor reading actions to keep the dashboard responsive during unexpected mount drops.
+* **Asynchronous Engine Core:** Operates natively over `aiogram 3.x` and `asyncio` execution loops.
+* **Network Socket Audit:** Intercepts system port bindings (`psutil`) to identify global network threats, tracking open sockets directly back to their parent Docker applications, and tells ports reachable from the internet apart from LAN and Tailscale ones.
+* **Background Worker:** Every `CHECK_INTERVAL` seconds reports containers that crashed, restarted, became unhealthy or were removed. Checks for exposed databases at startup and then every 24 hours. Alerts that could not be delivered are retried.
+* **Perimeter Security Firewall:** Only the admin can use the bot, and only in a private chat; in groups it stays silent. Alerts about strangers are rate-limited.
+* **Second Disk Watch:** Alerts when the disk from `EXTRA_DISK` is unmounted instead of showing the system disk's numbers under its name.
 
 <div align="center">
 
@@ -37,7 +37,12 @@ Server-Warden/
 ├── middlewares/
 │   └── auth.py
 ├── services/
-│   └── docker_mon.py
+│   ├── audit.py
+│   ├── disks.py
+│   ├── docker_api.py
+│   ├── docker_mon.py
+│   └── notify.py
+├── .env.example
 ├── .gitignore
 ├── Dockerfile
 ├── LICENSE
@@ -70,9 +75,19 @@ Create a production configuration file named `.env` within the root framework di
 BOT_TOKEN=Bot_Father_Bot_TOKEN
 ADMIN_ID=Ur_TG_ID
 CHECK_INTERVAL=300
+CONTAINER_NAME=serverwarden
+EXTRA_DISK=
 ```
+`EXTRA_DISK` is the mount point of a second disk, for example `/mnt/data`. Leave it empty if there is none.
 
 4. Local Automated Stack Deployment
 ```bash
 docker compose up -d --build
 ```
+
+If Docker answers `is not a shared or slave mount`, run this on the server and start the bot again:
+```bash
+sudo mount --make-rshared /
+```
+
+> The bot has access to the Docker socket, which equals root access to the server. Keep `BOT_TOKEN` secret and never commit `.env`.

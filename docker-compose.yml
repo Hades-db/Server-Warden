@@ -1,13 +1,24 @@
-version: '3.8'
-
 services:
   server_warden:
     build: .
-    container_name: serverwarden
+    container_name: ${CONTAINER_NAME:-serverwarden}
     restart: always
     pid: "host"
     network_mode: "host"
+    # Без этих прав аудит не видит, какая программа открыла порт
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - apparmor:unconfined
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      # Второй диск из EXTRA_DISK. Если он не указан, подключается безобидный /dev/null.
+      # rslave: бот сразу видит, что диск на сервере смонтировали заново.
+      - type: bind
+        source: ${EXTRA_DISK:-/dev/null}
+        target: ${EXTRA_DISK:-/dev/null}
+        read_only: true
+        bind:
+          propagation: rslave
     env_file:
       - .env
