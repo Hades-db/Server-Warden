@@ -1,13 +1,14 @@
 version: '3.8'
 
 services:
-  server_warden:
+  server_wallter:
     build: .
-    container_name: serverwarden
+    container_name: myserverwallter
     restart: always
     pid: "host"
     network_mode: "host"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - /D-huin9:/D-huin9:ro
     env_file:
       - .env

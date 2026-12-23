@@ -74,7 +74,7 @@ async def start_monitoring(bot: Bot):
                 name = container.name
                 status = container.status
 
-                if name.lower() == "serverwarden":
+                if name.lower() == "myserverwallter":
                     continue
         
                 if status != "running":

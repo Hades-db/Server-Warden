@@ -86,7 +86,10 @@ async def cmd_server_status(message: Message):
             f" └ Нагрузка: <code>{ram_percent}%</code>\n\n"
             f"💽 <b>Системный диск (/):</b>\n"
             f" ├ Занято: <code>{disk_root_used} ГБ</code> из <code>{disk_root_total} ГБ</code>\n"
-            f" └ Заполнено: <code>{disk_root_percent}%</code>"
+            f" └ Заполнено: <code>{disk_root_percent}%</code>\n\n"
+            f"💾 <b>Дополнительный диск (/D-huin9):</b>\n"
+            f" ├ Занято: <code>{disk_d_used} ГБ</code> из <code>{disk_d_total} ГБ</code>\n"
+            f" └ Заполнено: <code>{disk_d_percent}%</code>"
         )
 
         await status_msg.edit_text(text=report, parse_mode="HTML")
@@ -96,6 +99,7 @@ async def cmd_server_status(message: Message):
 
 
 def is_private_ip(ip_str: str) -> bool:
+    """Проверяет, является ли IP локальным/приватным."""
     if ip_str in ['127.0.0.1', '::1', 'localhost']:
         return True
     try:
@@ -171,10 +175,11 @@ async def cmd_security_audit(message: Message):
             has_only_private = all(is_private_ip(ip) for ip in p['interfaces']) and not has_global
 
             if has_only_private:
+                # Безопасные порты просто считаем, не забиваем ими текст отчета
                 secure_ports_count += 1
                 continue
 
-
+            # Если порт глобальный — формируем для него предупреждение
             warnings_count += 1
             if has_global:
                 security_status = "🔴 Глобальный (Внимание!)"
@@ -203,7 +208,7 @@ async def cmd_security_audit(message: Message):
                 f" └ 💡 <b>Инфо:</b> <i>{recommendation}</i>\n\n"
             )
 
-
+        # Добавляем в самый конец удобный саммари-блок
         report += (
             f"ℹ️ <b>Сводка аудита:</b>\n"
             f" ├ ⚠️ Требуют внимания/открыты наружу: <b>{warnings_count}</b>\n"
