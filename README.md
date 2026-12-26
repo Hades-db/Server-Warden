@@ -1,93 +1,74 @@
-<p align="center"><img src="banner.png" width="100%"></p>
+<p align="center"><img src="banner.svg" alt="Server-Warden: watches Docker and open ports, alerts you in Telegram. A cat with glowing eyes sits on a server rack." width="100%"></p>
 
-<div align="center">
+# Server-Warden
 
-# Server-Warden — Premium Asynchronous Server Infrastructure Monitor
+A Telegram bot that watches your server. It tells you when a container crashes, when a database is open to the internet and when a disk goes missing.
 
-</div>
+## ✨ What it does
 
-An enterprise-grade infrastructure watchdog engine engineered using Python's modern asynchronous ecosystem. Docker and system calls run in worker threads, so the bot keeps answering even when the Docker daemon hangs.
+* **Watches containers.** Every `CHECK_INTERVAL` seconds it reports containers that crashed, restarted, became unhealthy or were removed.
+* **Checks open ports.** It finds the program or container behind each port and tells ports reachable from the internet apart from LAN and Tailscale ones.
+* **Warns about exposed databases** (PostgreSQL, MySQL, Redis, MongoDB and others) and an open Docker API, at startup and then every 24 hours.
+* **Watches a second disk.** If the disk from `EXTRA_DISK` is unmounted, it says so instead of showing the system disk's numbers.
+* **Doesn't lose alerts.** An alert that could not be delivered is sent again.
+* **Talks only to you.** Only the admin can use the bot, and only in a private chat.
 
-<div align="center">
+Three buttons in the chat show the current state: Docker, server status and security audit. The bot's messages are in Russian.
 
-## Features Grid
+## 🚀 How to run
 
-</div>
+You need a Linux server with Docker, a bot token from [@BotFather](https://t.me/BotFather) and your Telegram ID from [@userinfobot](https://t.me/userinfobot).
 
-* **Asynchronous Engine Core:** Operates natively over `aiogram 3.x` and `asyncio` execution loops.
-* **Network Socket Audit:** Intercepts system port bindings (`psutil`) to identify global network threats, tracking open sockets directly back to their parent Docker applications, and tells ports reachable from the internet apart from LAN and Tailscale ones.
-* **Background Worker:** Every `CHECK_INTERVAL` seconds reports containers that crashed, restarted, became unhealthy or were removed. Checks for exposed databases at startup and then every 24 hours. Alerts that could not be delivered are retried.
-* **Perimeter Security Firewall:** Only the admin can use the bot, and only in a private chat; in groups it stays silent. Alerts about strangers are rate-limited.
-* **Second Disk Watch:** Alerts when the disk from `EXTRA_DISK` is unmounted instead of showing the system disk's numbers under its name.
-
-<div align="center">
-
-## Architecture Tree
-
-</div>
-
-```text
-Server-Warden/
-├── config/
-│   └── config.py
-├── handlers/
-│   └── commands.py
-├── keyboards/
-│   └── reply.py
-├── middlewares/
-│   └── auth.py
-├── services/
-│   ├── audit.py
-│   ├── disks.py
-│   ├── docker_api.py
-│   ├── docker_mon.py
-│   └── notify.py
-├── .env.example
-├── .gitignore
-├── Dockerfile
-├── LICENSE
-├── README.md
-├── banner.png
-├── docker-compose.yml
-├── main.py
-└── requirements.txt
-```
-
-<div align="center">
-
-## 📦 Local Deployment & Verification
-
-</div>
-
-1. Clone the Repository
-```bash
-git clone https://github.com/Hades-db/Server-Warden
-```
-
-2. Enter the workspace directory:
-```bash
-cd Server-Warden
-```
-
-3. Environment Configuration
-Create a production configuration file named `.env` within the root framework directory:
-```env
-BOT_TOKEN=Bot_Father_Bot_TOKEN
-ADMIN_ID=Ur_TG_ID
-CHECK_INTERVAL=300
-CONTAINER_NAME=serverwarden
-EXTRA_DISK=
-```
-`EXTRA_DISK` is the mount point of a second disk, for example `/mnt/data`. Leave it empty if there is none.
-
-4. Local Automated Stack Deployment
-```bash
-docker compose up -d --build
-```
+1. Get the code:
+   ```bash
+   git clone https://github.com/Hades-db/Server-Warden
+   cd Server-Warden
+   ```
+2. Create the settings file and fill in `BOT_TOKEN` and `ADMIN_ID`:
+   ```bash
+   cp .env.example .env
+   ```
+3. Start the bot:
+   ```bash
+   docker compose up -d --build
+   ```
 
 If Docker answers `is not a shared or slave mount`, run this on the server and start the bot again:
+
 ```bash
 sudo mount --make-rshared /
 ```
 
+> [!WARNING]
 > The bot has access to the Docker socket, which equals root access to the server. Keep `BOT_TOKEN` secret and never commit `.env`.
+
+## ⚙️ Settings
+
+| Variable | What it is |
+| :--- | :--- |
+| `BOT_TOKEN` | Bot token |
+| `ADMIN_ID` | Your Telegram ID |
+| `CHECK_INTERVAL` | How often to check containers, in seconds. 300 by default |
+| `CONTAINER_NAME` | Name of the bot's own container |
+| `EXTRA_DISK` | Mount point of a second disk, for example `/mnt/data`. Leave it empty if there is none |
+
+## 📂 Structure
+
+```text
+Server-Warden/
+├── main.py              # start
+├── config/              # settings from .env
+├── handlers/            # commands and buttons
+├── keyboards/           # chat keyboard
+├── middlewares/         # admin-only access
+├── services/
+│   ├── audit.py         # open ports
+│   ├── disks.py         # second disk
+│   ├── docker_api.py    # Docker requests
+│   ├── docker_mon.py    # background checks
+│   └── notify.py        # alerts and retries
+├── Dockerfile
+└── docker-compose.yml
+```
+
+**Built with** Python, aiogram 3, Docker SDK and psutil. **License:** [MIT](LICENSE).
